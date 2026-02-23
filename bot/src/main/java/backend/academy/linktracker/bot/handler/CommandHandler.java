@@ -1,4 +1,8 @@
 package backend.academy.linktracker.bot.handler;
 
-public class CommandHandler {
+public interface CommandHandler {
+
+    boolean supports(String command);
+    String handle(Long chatId, String args);
+
 }

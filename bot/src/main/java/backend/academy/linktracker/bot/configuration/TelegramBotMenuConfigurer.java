@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.configuration;
 
 import com.pengrad.telegrambot.TelegramBot;
+import com.pengrad.telegrambot.model.BotCommand;
 import com.pengrad.telegrambot.model.botcommandscope.BotCommandScopeDefault;
 import com.pengrad.telegrambot.request.SetMyCommands;
 import com.pengrad.telegrambot.response.BaseResponse;
@@ -19,8 +20,8 @@ public class TelegramBotMenuConfigurer {
     @PostConstruct
     public void configureCommands() {
         SetMyCommands setMyCommands = new SetMyCommands(
-            new com.pengrad.telegrambot.model.request.BotCommand("/start", "Начать работу с ботом"),
-            new com.pengrad.telegrambot.model.request.BotCommand("/help", "Показать список команд")
+            new BotCommand("/start", "Начать работу с ботом"),
+            new BotCommand("/help", "Показать список команд")
         ).scope(new BotCommandScopeDefault());
 
         try {
