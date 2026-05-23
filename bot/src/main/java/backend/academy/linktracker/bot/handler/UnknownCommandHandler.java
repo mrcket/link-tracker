@@ -5,7 +5,14 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-public class UnknownCommandHandler implements CommandHandler {
+public class UnknownCommandHandler extends AbstractCommandHandler {
+
+    private static final String COMMAND = "";
+    private static final String DESCRIPTION = "";
+
+    public UnknownCommandHandler() {
+        super(COMMAND, DESCRIPTION);
+    }
 
     @Override
     public boolean supports(String command) {

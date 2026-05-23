@@ -16,19 +16,12 @@
     <packaging>pom</packaging>
     <name>link-tracker-parent</name>
 
-    <url/>
-    <licenses>
-        <license/>
-    </licenses>
-    <developers>
-        <developer/>
-    </developers>
-
     <modules>
         <module>ai-agent</module>
         <module>bot</module>
         <module>build-report-aggregate</module>
         <module>scrapper</module>
+        <module>common</module>
     </modules>
 
     <scm>

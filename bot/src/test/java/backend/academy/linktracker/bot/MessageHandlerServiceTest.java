@@ -1,10 +1,12 @@
 package backend.academy.linktracker.bot;
 
-import backend.academy.linktracker.bot.handler.CommandHandler;
+import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.handler.HelpCommandHandler;
 import backend.academy.linktracker.bot.handler.StartCommandHandler;
 import backend.academy.linktracker.bot.handler.UnknownCommandHandler;
 import backend.academy.linktracker.bot.service.MessageHandlerService;
+import backend.academy.linktracker.bot.state.StateManager;
+import backend.academy.linktracker.bot.state.UserState;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
@@ -21,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,6 +32,12 @@ class MessageHandlerServiceTest {
     @Mock
     private TelegramBot telegramBot;
 
+    @Mock
+    private ScrapperClient scrapperClient;
+
+    @Mock
+    private StateManager stateManager;
+
     private MessageHandlerService messageHandlerService;
 
     @Captor
@@ -36,12 +45,19 @@ class MessageHandlerServiceTest {
 
     @BeforeEach
     void setUp() {
-        List<CommandHandler> handlers = List.of(
-            new StartCommandHandler(),
-            new HelpCommandHandler(),
-            new UnknownCommandHandler()
+        lenient().when(stateManager.getState(any())).thenReturn(UserState.IDLE);
+
+        var startHandler = new StartCommandHandler(scrapperClient);
+        var helpHandler = new HelpCommandHandler(
+            List.of(startHandler, new HelpCommandHandler(List.of()))
         );
-        messageHandlerService = new MessageHandlerService(telegramBot, handlers);
+        var unknownHandler = new UnknownCommandHandler();
+
+        messageHandlerService = new MessageHandlerService(
+            telegramBot,
+            List.of(startHandler, helpHandler, unknownHandler),
+            stateManager
+        );
     }
 
     private Message createMessage(String text) {
@@ -73,7 +89,6 @@ class MessageHandlerServiceTest {
 
     @Test
     void shouldReplyWithHelpMessageOnHelpCommand() {
-
         Message message = createMessage("/help");
 
         messageHandlerService.handleMessage(message);

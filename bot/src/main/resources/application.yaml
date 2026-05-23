@@ -11,3 +11,7 @@ app:
     token: ${TELEGRAM_TOKEN}
     update-listener-sleep: 1s
     debug: false
+  scrapper:
+    base-url: http://localhost:8081
+    connect-timeout-ms: 5000
+    read-timeout-ms: 10000

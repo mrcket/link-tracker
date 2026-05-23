@@ -1,6 +1,9 @@
 package backend.academy.linktracker.bot.service;
 
 import backend.academy.linktracker.bot.handler.CommandHandler;
+import backend.academy.linktracker.bot.handler.TrackCommandHandler;
+import backend.academy.linktracker.bot.state.StateManager;
+import backend.academy.linktracker.bot.state.UserState;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.request.SendMessage;
@@ -18,6 +21,7 @@ public class MessageHandlerService {
 
     private final TelegramBot telegramBot;
     private final List<CommandHandler> commandHandlers;
+    private final StateManager stateManager;
 
     public void handleMessage(Message message) {
         if (message == null || message.text() == null) {
@@ -34,12 +38,35 @@ public class MessageHandlerService {
             .addKeyValue("userId", message.from().id())
             .log();
 
-        Optional<CommandHandler> handler = commandHandlers.stream()
-            .filter(h -> h.supports(text))
-            .findFirst();
+        // Split into command (first token) and args (rest)
+        String[] parts = text.split("\\s+", 2);
+        String command = parts[0];
+        String args = parts.length > 1 ? parts[1] : "";
 
-        String response = handler
-            .map(h -> h.handle(chatId, text))
+        UserState state = stateManager.getState(chatId);
+        if (state != UserState.IDLE) {
+            if (!command.startsWith("/")) {
+                // Continue active dialog with the typed text
+                Optional<TrackCommandHandler> dialogHandler = commandHandlers.stream()
+                    .filter(h -> h instanceof TrackCommandHandler)
+                    .map(h -> (TrackCommandHandler) h)
+                    .findFirst();
+                String response = dialogHandler
+                    .map(h -> h.continueDialog(chatId, text))
+                    .orElse("Произошла ошибка состояния. Попробуйте /cancel");
+                sendMessage(chatId, response);
+                return;
+            } else {
+                // Any command received while in dialog cancels the tracking process
+                stateManager.clear(chatId);
+            }
+        }
+
+        // Normal command routing
+        String response = commandHandlers.stream()
+            .filter(h -> h.supports(command))
+            .findFirst()
+            .map(h -> h.handle(chatId, args))
             .orElse("Ошибка: не удалось обработать команду.");
 
         sendMessage(chatId, response);
@@ -47,11 +74,10 @@ public class MessageHandlerService {
 
     private void sendMessage(Long chatId, String text) {
         try {
-            telegramBot.execute(new SendMessage(chatId, text));
+            telegramBot.execute(new SendMessage(chatId.longValue(), text));
             log.atDebug()
                 .setMessage("Message sent")
                 .addKeyValue("chatId", chatId)
-                .addKeyValue("text", text)
                 .log();
         } catch (Exception e) {
             log.atError()

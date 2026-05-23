@@ -11,3 +11,6 @@ app:
     access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
   github:
     token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+  scrapper:
+    bot-base-url: http://localhost:8080
+    check-interval-ms: 60000

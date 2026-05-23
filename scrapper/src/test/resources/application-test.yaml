@@ -1,0 +1,9 @@
+app:
+  github:
+    token: test-github-token
+  stackoverflow:
+    key: test-so-key
+    access-token: test-so-access-token
+  scrapper:
+    bot-base-url: http://localhost:9999
+    check-interval-ms: 3600000

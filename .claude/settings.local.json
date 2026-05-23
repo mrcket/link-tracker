@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:gist.github.com)",
+      "WebFetch(domain:gist.githubusercontent.com)",
+      "Bash(mvn test-compile *)",
+      "Bash(mvn test *)",
+      "Bash(mvn install *)",
+      "Bash(del \"c:\\\\Users\\\\dnkau\\\\Projects\\\\link-tracker\\\\common\\\\src\\\\test\\\\java\\\\backend\\\\academy\\\\link-tracker\\\\common\\\\AppTest.java\")"
+    ]
+  }
+}
