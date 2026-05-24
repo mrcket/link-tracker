@@ -107,7 +107,7 @@ public class LinkCheckerScheduler {
             return;
         }
 
-        Instant fetched = details.get().updatedAt();
+        Instant fetched = details.orElseThrow().updatedAt();
         Optional<Instant> stored = linkRepository.getLastUpdatedAt(linkId);
 
         if (stored.isEmpty()) {
@@ -119,7 +119,7 @@ public class LinkCheckerScheduler {
             return;
         }
 
-        if (fetched.isAfter(stored.get())) {
+        if (fetched.isAfter(stored.orElseThrow())) {
             linkRepository.setLastUpdatedAt(linkId, fetched);
             List<Long> chatIds = subscriptionRepository.findChatIdsByLinkId(linkId);
             if (!chatIds.isEmpty()) {
@@ -128,7 +128,7 @@ public class LinkCheckerScheduler {
                         .addKeyValue("chats", chatIds)
                         .log("Update detected");
                 notificationSender.sendUpdate(
-                        new LinkUpdate(linkId, url, details.get().description(), chatIds));
+                        new LinkUpdate(linkId, url, details.orElseThrow().description(), chatIds));
             }
         }
     }

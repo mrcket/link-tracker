@@ -75,11 +75,11 @@ class StackOverflowClientTest {
                 client.fetchUpdate("https://stackoverflow.com/questions/123456/how-do-i-do-x");
 
         assertThat(result).isPresent();
-        assertThat(result.get().updatedAt()).isEqualTo(Instant.ofEpochSecond(1705312800L));
-        assertThat(result.get().description()).contains("[Новый ответ]");
-        assertThat(result.get().description()).contains("How do I do X?");
-        assertThat(result.get().description()).contains("answerer");
-        assertThat(result.get().description()).contains("This is the answer.");
+        assertThat(result.orElseThrow().updatedAt()).isEqualTo(Instant.ofEpochSecond(1705312800L));
+        assertThat(result.orElseThrow().description()).contains("[Новый ответ]");
+        assertThat(result.orElseThrow().description()).contains("How do I do X?");
+        assertThat(result.orElseThrow().description()).contains("answerer");
+        assertThat(result.orElseThrow().description()).contains("This is the answer.");
     }
 
     @Test
@@ -156,8 +156,8 @@ class StackOverflowClientTest {
         Optional<LinkUpdateDetails> result = client.fetchUpdate("https://stackoverflow.com/questions/333/q");
 
         assertThat(result).isPresent();
-        assertThat(result.get().description()).contains("X".repeat(200));
-        assertThat(result.get().description()).doesNotContain("X".repeat(201));
+        assertThat(result.orElseThrow().description()).contains("X".repeat(200));
+        assertThat(result.orElseThrow().description()).doesNotContain("X".repeat(201));
     }
 
     @Test
