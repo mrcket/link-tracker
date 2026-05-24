@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import backend.academy.linktracker.common.dto.AddLinkRequest;
 import backend.academy.linktracker.common.dto.RemoveLinkRequest;
+import backend.academy.linktracker.scrapper.TestcontainersConfiguration;
 import backend.academy.linktracker.scrapper.client.GitHubApiClient;
 import backend.academy.linktracker.scrapper.client.StackOverflowApiClient;
 import backend.academy.linktracker.scrapper.service.LinkCheckerScheduler;
@@ -17,7 +18,6 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import backend.academy.linktracker.scrapper.TestcontainersConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;

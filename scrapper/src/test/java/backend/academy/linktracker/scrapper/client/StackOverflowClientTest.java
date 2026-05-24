@@ -98,8 +98,7 @@ class StackOverflowClientTest {
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("{\"items\":[]}")));
 
-        Optional<LinkUpdateDetails> result =
-                client.fetchUpdate("https://stackoverflow.com/questions/999/title");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://stackoverflow.com/questions/999/title");
 
         assertThat(result).isEmpty();
     }
@@ -112,19 +111,17 @@ class StackOverflowClientTest {
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("{\"items\":[]}")));
 
-        Optional<LinkUpdateDetails> result =
-                client.fetchUpdate("https://stackoverflow.com/questions/111/title");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://stackoverflow.com/questions/111/title");
 
         assertThat(result).isEmpty();
     }
 
     @Test
     void fetchUpdate_serverError_returnsEmpty() {
-        wireMock.stubFor(get(urlPathEqualTo("/questions/222"))
-                .willReturn(aResponse().withStatus(500)));
+        wireMock.stubFor(
+                get(urlPathEqualTo("/questions/222")).willReturn(aResponse().withStatus(500)));
 
-        Optional<LinkUpdateDetails> result =
-                client.fetchUpdate("https://stackoverflow.com/questions/222/title");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://stackoverflow.com/questions/222/title");
 
         assertThat(result).isEmpty();
     }
@@ -156,8 +153,7 @@ class StackOverflowClientTest {
                       "creation_date":100,"body":"%s"}]}
                     """, longBody))));
 
-        Optional<LinkUpdateDetails> result =
-                client.fetchUpdate("https://stackoverflow.com/questions/333/q");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://stackoverflow.com/questions/333/q");
 
         assertThat(result).isPresent();
         assertThat(result.get().description()).contains("X".repeat(200));

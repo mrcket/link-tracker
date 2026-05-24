@@ -18,9 +18,7 @@ public class SqlChatRepository implements ChatRepository {
 
     @Override
     public void register(long chatId) {
-        jdbc.update(
-                "INSERT INTO chats (chat_id) VALUES (:chatId) ON CONFLICT DO NOTHING",
-                Map.of("chatId", chatId));
+        jdbc.update("INSERT INTO chats (chat_id) VALUES (:chatId) ON CONFLICT DO NOTHING", Map.of("chatId", chatId));
     }
 
     @Override
