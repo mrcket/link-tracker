@@ -65,10 +65,10 @@ class GitHubClientTest {
         Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
 
         assertThat(result).isPresent();
-        assertThat(result.get().updatedAt()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
-        assertThat(result.get().description()).contains("[Новый Issue]");
-        assertThat(result.get().description()).contains("Found a bug");
-        assertThat(result.get().description()).contains("octocat");
+        assertThat(result.orElseThrow().updatedAt()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
+        assertThat(result.orElseThrow().description()).contains("[Новый Issue]");
+        assertThat(result.orElseThrow().description()).contains("Found a bug");
+        assertThat(result.orElseThrow().description()).contains("octocat");
     }
 
     @Test
@@ -93,9 +93,9 @@ class GitHubClientTest {
         Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
 
         assertThat(result).isPresent();
-        assertThat(result.get().description()).contains("[Новый PR]");
-        assertThat(result.get().description()).contains("Add new feature");
-        assertThat(result.get().description()).contains("devuser");
+        assertThat(result.orElseThrow().description()).contains("[Новый PR]");
+        assertThat(result.orElseThrow().description()).contains("Add new feature");
+        assertThat(result.orElseThrow().description()).contains("devuser");
     }
 
     @Test
@@ -153,7 +153,7 @@ class GitHubClientTest {
         Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
 
         assertThat(result).isPresent();
-        String preview = result.get().description();
+        String preview = result.orElseThrow().description();
         assertThat(preview).contains("A".repeat(200));
         assertThat(preview).doesNotContain("A".repeat(201));
     }
