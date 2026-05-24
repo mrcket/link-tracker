@@ -88,10 +88,7 @@ public class LinkCheckerScheduler {
             checkLink(link.getId(), link.getUrl());
             return null;
         } catch (Exception e) {
-            log.atError()
-                    .addKeyValue("url", link.getUrl())
-                    .setCause(e)
-                    .log("Failed to process link");
+            log.atError().addKeyValue("url", link.getUrl()).setCause(e).log("Failed to process link");
             return link.getUrl();
         }
     }
@@ -126,7 +123,10 @@ public class LinkCheckerScheduler {
             linkRepository.setLastUpdatedAt(linkId, fetched);
             List<Long> chatIds = subscriptionRepository.findChatIdsByLinkId(linkId);
             if (!chatIds.isEmpty()) {
-                log.atInfo().addKeyValue("url", url).addKeyValue("chats", chatIds).log("Update detected");
+                log.atInfo()
+                        .addKeyValue("url", url)
+                        .addKeyValue("chats", chatIds)
+                        .log("Update detected");
                 notificationSender.sendUpdate(
                         new LinkUpdate(linkId, url, details.get().description(), chatIds));
             }

@@ -47,10 +47,11 @@ public class InMemoryLinkRepository implements LinkRepository {
 
     @Override
     public List<LinkInfo> findPage(int offset, int limit) {
-        return new ArrayList<>(byId.values()).stream()
-                .sorted((a, b) -> Long.compare(a.getId(), b.getId()))
-                .skip(offset)
-                .limit(limit)
-                .toList();
+        return new ArrayList<>(byId.values())
+                .stream()
+                        .sorted((a, b) -> Long.compare(a.getId(), b.getId()))
+                        .skip(offset)
+                        .limit(limit)
+                        .toList();
     }
 }

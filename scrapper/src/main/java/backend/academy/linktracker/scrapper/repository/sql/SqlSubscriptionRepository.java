@@ -58,9 +58,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<SubscriptionRecord> findByChatId(long chatId) {
         List<Long> linkIds = jdbc.queryForList(
-                "SELECT link_id FROM subscriptions WHERE chat_id = :chatId",
-                Map.of("chatId", chatId),
-                Long.class);
+                "SELECT link_id FROM subscriptions WHERE chat_id = :chatId", Map.of("chatId", chatId), Long.class);
         return buildRecords(chatId, linkIds);
     }
 
@@ -78,9 +76,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<Long> findChatIdsByLinkId(long linkId) {
         return jdbc.queryForList(
-                "SELECT chat_id FROM subscriptions WHERE link_id = :linkId",
-                Map.of("linkId", linkId),
-                Long.class);
+                "SELECT chat_id FROM subscriptions WHERE link_id = :linkId", Map.of("linkId", linkId), Long.class);
     }
 
     private List<SubscriptionRecord> buildRecords(long chatId, List<Long> linkIds) {

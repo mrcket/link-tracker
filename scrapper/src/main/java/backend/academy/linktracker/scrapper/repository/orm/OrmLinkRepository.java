@@ -7,9 +7,9 @@ import backend.academy.linktracker.scrapper.repository.orm.jpa.LinkJpaRepository
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.PageRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -31,12 +31,15 @@ public class OrmLinkRepository implements LinkRepository {
 
     @Override
     public LinkInfo save(String url) {
-        return jpaRepository.findByUrl(url).map(e -> new LinkInfo(e.getId(), e.getUrl())).orElseGet(() -> {
-            LinkEntity entity = new LinkEntity();
-            entity.setUrl(url);
-            LinkEntity saved = jpaRepository.save(entity);
-            return new LinkInfo(saved.getId(), saved.getUrl());
-        });
+        return jpaRepository
+                .findByUrl(url)
+                .map(e -> new LinkInfo(e.getId(), e.getUrl()))
+                .orElseGet(() -> {
+                    LinkEntity entity = new LinkEntity();
+                    entity.setUrl(url);
+                    LinkEntity saved = jpaRepository.save(entity);
+                    return new LinkInfo(saved.getId(), saved.getUrl());
+                });
     }
 
     @Override

@@ -32,24 +32,20 @@ public class SqlLinkRepository implements LinkRepository {
 
     @Override
     public Optional<LinkInfo> findById(Long id) {
-        List<LinkInfo> results =
-                jdbc.query("SELECT id, url FROM links WHERE id = :id", Map.of("id", id), LINK_MAPPER);
+        List<LinkInfo> results = jdbc.query("SELECT id, url FROM links WHERE id = :id", Map.of("id", id), LINK_MAPPER);
         return results.isEmpty() ? Optional.empty() : Optional.of(results.getFirst());
     }
 
     @Override
     public LinkInfo save(String url) {
-        jdbc.update(
-                "INSERT INTO links (url) VALUES (:url) ON CONFLICT (url) DO NOTHING", Map.of("url", url));
+        jdbc.update("INSERT INTO links (url) VALUES (:url) ON CONFLICT (url) DO NOTHING", Map.of("url", url));
         return findByUrl(url).orElseThrow();
     }
 
     @Override
     public Optional<Instant> getLastUpdatedAt(Long linkId) {
-        List<Instant> results = jdbc.query(
-                "SELECT last_updated_at FROM links WHERE id = :id",
-                Map.of("id", linkId),
-                (rs, rowNum) -> {
+        List<Instant> results =
+                jdbc.query("SELECT last_updated_at FROM links WHERE id = :id", Map.of("id", linkId), (rs, rowNum) -> {
                     Timestamp ts = rs.getTimestamp("last_updated_at");
                     return ts != null ? ts.toInstant() : null;
                 });
