@@ -1,8 +1,16 @@
 package backend.academy.linktracker.scrapper.client;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import java.time.Instant;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,15 +19,6 @@ import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
-
-import java.time.Instant;
-import java.util.Optional;
-
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static org.assertj.core.api.Assertions.assertThat;
 
 class StackOverflowClientTest {
 
@@ -32,12 +31,11 @@ class StackOverflowClientTest {
         wireMock.start();
 
         RestClient restClient = RestClient.builder()
-            .baseUrl("http://localhost:" + wireMock.port())
-            .build();
-        StackOverflowApiClient apiClient = HttpServiceProxyFactory
-            .builderFor(RestClientAdapter.create(restClient))
-            .build()
-            .createClient(StackOverflowApiClient.class);
+                .baseUrl("http://localhost:" + wireMock.port())
+                .build();
+        StackOverflowApiClient apiClient = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
+                .build()
+                .createClient(StackOverflowApiClient.class);
 
         StackoverflowProperties properties = new StackoverflowProperties();
         properties.setKey("test-key");
@@ -54,13 +52,13 @@ class StackOverflowClientTest {
     @Test
     void fetchLastUpdated_validResponse_returnsInstantFromLastActivityDate() {
         wireMock.stubFor(get(urlPathEqualTo("/questions/123456"))
-            .withQueryParam("site", equalTo("stackoverflow"))
-            .withQueryParam("key", equalTo("test-key"))
-            .withQueryParam("access_token", equalTo("test-access-token"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .withQueryParam("site", equalTo("stackoverflow"))
+                .withQueryParam("key", equalTo("test-key"))
+                .withQueryParam("access_token", equalTo("test-access-token"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                     {
                         "items": [
                             {
@@ -71,8 +69,7 @@ class StackOverflowClientTest {
                     }
                     """)));
 
-        Optional<Instant> result = client.fetchLastUpdated(
-            "https://stackoverflow.com/questions/123456/test-question");
+        Optional<Instant> result = client.fetchLastUpdated("https://stackoverflow.com/questions/123456/test-question");
 
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(Instant.ofEpochSecond(1705312800L));
@@ -81,24 +78,22 @@ class StackOverflowClientTest {
     @Test
     void fetchLastUpdated_emptyItemsArray_returnsEmpty() {
         wireMock.stubFor(get(urlPathEqualTo("/questions/999"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("{\"items\":[]}")));
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("{\"items\":[]}")));
 
-        Optional<Instant> result = client.fetchLastUpdated(
-            "https://stackoverflow.com/questions/999/title");
+        Optional<Instant> result = client.fetchLastUpdated("https://stackoverflow.com/questions/999/title");
 
         assertThat(result).isEmpty();
     }
 
     @Test
     void fetchLastUpdated_serverError_returnsEmpty() {
-        wireMock.stubFor(get(urlPathEqualTo("/questions/111"))
-            .willReturn(aResponse().withStatus(500)));
+        wireMock.stubFor(
+                get(urlPathEqualTo("/questions/111")).willReturn(aResponse().withStatus(500)));
 
-        Optional<Instant> result = client.fetchLastUpdated(
-            "https://stackoverflow.com/questions/111/title");
+        Optional<Instant> result = client.fetchLastUpdated("https://stackoverflow.com/questions/111/title");
 
         assertThat(result).isEmpty();
     }
@@ -106,21 +101,19 @@ class StackOverflowClientTest {
     @Test
     void fetchLastUpdated_malformedJsonBody_returnsEmpty() {
         wireMock.stubFor(get(urlPathEqualTo("/questions/222"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("not json")));
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("not json")));
 
-        Optional<Instant> result = client.fetchLastUpdated(
-            "https://stackoverflow.com/questions/222/title");
+        Optional<Instant> result = client.fetchLastUpdated("https://stackoverflow.com/questions/222/title");
 
         assertThat(result).isEmpty();
     }
 
     @Test
     void fetchLastUpdated_urlWithoutQuestionId_returnsEmpty() {
-        Optional<Instant> result = client.fetchLastUpdated(
-            "https://stackoverflow.com/tags/java");
+        Optional<Instant> result = client.fetchLastUpdated("https://stackoverflow.com/tags/java");
 
         assertThat(result).isEmpty();
     }

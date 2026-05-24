@@ -7,10 +7,7 @@ import org.springframework.context.annotation.ComponentScan;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
-@ComponentScan(basePackages = {
-    "backend.academy.linktracker.bot",
-    "backend.academy.linktracker.common"
-})
+@ComponentScan(basePackages = {"backend.academy.linktracker.bot", "backend.academy.linktracker.common"})
 public class BotApplication {
 
     static void main(String[] args) {

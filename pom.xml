@@ -20,8 +20,8 @@
         <module>ai-agent</module>
         <module>bot</module>
         <module>build-report-aggregate</module>
-        <module>scrapper</module>
         <module>common</module>
+        <module>scrapper</module>
     </modules>
 
     <scm>

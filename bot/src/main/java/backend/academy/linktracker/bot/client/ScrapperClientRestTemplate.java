@@ -9,6 +9,7 @@ import backend.academy.linktracker.common.dto.AddLinkRequest;
 import backend.academy.linktracker.common.dto.LinkResponse;
 import backend.academy.linktracker.common.dto.ListLinksResponse;
 import backend.academy.linktracker.common.dto.RemoveLinkRequest;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpEntity;
@@ -19,8 +20,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
-
-import java.util.List;
 
 @Slf4j
 @Component
@@ -39,7 +38,6 @@ public class ScrapperClientRestTemplate implements ScrapperClient {
         try {
             restTemplate.postForEntity(url(TG_CHAT_PATH + chatId), null, Void.class);
         } catch (HttpClientErrorException.Conflict e) {
-            // Chat already registered — that's fine
             log.debug("Chat {} already registered", chatId);
         } catch (ResourceAccessException e) {
             throw new ScrapperUnavailableException(e.getMessage());
@@ -76,8 +74,8 @@ public class ScrapperClientRestTemplate implements ScrapperClient {
         HttpEntity<RemoveLinkRequest> entity = new HttpEntity<>(new RemoveLinkRequest(linkUrl), jsonHeaders(chatId));
         try {
             return restTemplate
-                .exchange(url(LINKS_PATH), HttpMethod.DELETE, entity, LinkResponse.class)
-                .getBody();
+                    .exchange(url(LINKS_PATH), HttpMethod.DELETE, entity, LinkResponse.class)
+                    .getBody();
         } catch (HttpClientErrorException.NotFound e) {
             throw new LinkNotFoundException(e.getMessage());
         } catch (ResourceAccessException e) {
@@ -91,8 +89,8 @@ public class ScrapperClientRestTemplate implements ScrapperClient {
         HttpEntity<?> entity = new HttpEntity<>(jsonHeaders(chatId));
         try {
             ListLinksResponse result = restTemplate
-                .exchange(url(path), HttpMethod.GET, entity, ListLinksResponse.class)
-                .getBody();
+                    .exchange(url(path), HttpMethod.GET, entity, ListLinksResponse.class)
+                    .getBody();
             return result != null ? result : new ListLinksResponse(List.of());
         } catch (HttpClientErrorException.NotFound e) {
             throw new ChatNotFoundException(e.getMessage());

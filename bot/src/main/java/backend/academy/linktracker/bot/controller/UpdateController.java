@@ -29,21 +29,17 @@ public class UpdateController {
             try {
                 telegramBot.execute(new SendMessage(chatId.longValue(), text));
                 log.atDebug()
-                    .addKeyValue("chatId", chatId)
-                    .addKeyValue("url", update.getUrl())
-                    .log("Update notification sent");
+                        .addKeyValue("chatId", chatId)
+                        .addKeyValue("url", update.getUrl())
+                        .log("Update notification sent");
             } catch (Exception e) {
-                log.atError()
-                    .addKeyValue("chatId", chatId)
-                    .setCause(e)
-                    .log("Failed to send update notification");
+                log.atError().addKeyValue("chatId", chatId).setCause(e).log("Failed to send update notification");
             }
         }
         return ResponseEntity.ok().build();
     }
 
     private String formatUpdate(LinkUpdate update) {
-        return "🔔 Обновление по ссылке:\n🔗 " + update.getUrl()
-            + "\n" + update.getDescription();
+        return "🔔 Обновление по ссылке:\n🔗 " + update.getUrl() + "\n" + update.getDescription();
     }
 }

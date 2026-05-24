@@ -4,5 +4,4 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 public record StackOverflowApiResponse(
-    @JsonProperty("items") List<StackOverflowItem> items
-) {}
+        @JsonProperty("items") List<StackOverflowItem> items) {}

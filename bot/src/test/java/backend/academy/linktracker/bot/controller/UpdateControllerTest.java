@@ -1,8 +1,15 @@
 package backend.academy.linktracker.bot.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import backend.academy.linktracker.common.dto.LinkUpdate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pengrad.telegrambot.TelegramBot;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,14 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateControllerTest {
@@ -31,48 +30,38 @@ class UpdateControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new UpdateController(telegramBot)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new UpdateController(telegramBot))
+                .build();
     }
 
     @Test
     void postUpdates_validRequest_returns200AndSendsMessages() throws Exception {
-        LinkUpdate update = new LinkUpdate(
-            1L,
-            "https://github.com/user/repo",
-            "Обнаружено обновление",
-            List.of(111L, 222L)
-        );
+        LinkUpdate update =
+                new LinkUpdate(1L, "https://github.com/user/repo", "Обнаружено обновление", List.of(111L, 222L));
 
         mockMvc.perform(post("/updates")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(update)))
-            .andExpect(status().isOk());
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(update)))
+                .andExpect(status().isOk());
 
         verify(telegramBot, times(2)).execute(any());
     }
 
     @Test
     void postUpdates_emptyChatIdList_returns200WithoutSendingMessages() throws Exception {
-        LinkUpdate update = new LinkUpdate(
-            2L,
-            "https://github.com/user/repo",
-            "Обнаружено обновление",
-            List.of()
-        );
+        LinkUpdate update = new LinkUpdate(2L, "https://github.com/user/repo", "Обнаружено обновление", List.of());
 
         mockMvc.perform(post("/updates")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(update)))
-            .andExpect(status().isOk());
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(update)))
+                .andExpect(status().isOk());
 
         verify(telegramBot, times(0)).execute(any());
     }
 
     @Test
     void postUpdates_malformedJson_returns400() throws Exception {
-        mockMvc.perform(post("/updates")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{not valid json}"))
-            .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("{not valid json}"))
+                .andExpect(status().isBadRequest());
     }
 }

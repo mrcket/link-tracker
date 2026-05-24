@@ -1,11 +1,19 @@
 package backend.academy.linktracker.scrapper.controller;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import backend.academy.linktracker.common.dto.AddLinkRequest;
 import backend.academy.linktracker.common.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.client.GitHubApiClient;
 import backend.academy.linktracker.scrapper.client.StackOverflowApiClient;
 import backend.academy.linktracker.scrapper.service.LinkCheckerScheduler;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,15 +24,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-
-import java.util.Set;
-
-import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
@@ -57,20 +56,19 @@ class ScrapperControllerIntegrationTest {
 
         mockMvc.perform(post("/tg-chat/" + chatId)).andExpect(status().isOk());
 
-        AddLinkRequest addRequest = new AddLinkRequest(
-            "https://github.com/user/repo", Set.of("java"), Set.of());
+        AddLinkRequest addRequest = new AddLinkRequest("https://github.com/user/repo", Set.of("java"), Set.of());
 
         mockMvc.perform(post("/links")
-                .header("Tg-Chat-Id", chatId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(addRequest)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.url").value("https://github.com/user/repo"));
+                        .header("Tg-Chat-Id", chatId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(addRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://github.com/user/repo"));
 
         mockMvc.perform(get("/links").header("Tg-Chat-Id", chatId))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.links", hasSize(1)))
-            .andExpect(jsonPath("$.links[0].url").value("https://github.com/user/repo"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links", hasSize(1)))
+                .andExpect(jsonPath("$.links[0].url").value("https://github.com/user/repo"));
     }
 
     @Test
@@ -79,20 +77,19 @@ class ScrapperControllerIntegrationTest {
 
         mockMvc.perform(post("/tg-chat/" + chatId)).andExpect(status().isOk());
 
-        AddLinkRequest addRequest = new AddLinkRequest(
-            "https://github.com/dup/repo", Set.of(), Set.of());
+        AddLinkRequest addRequest = new AddLinkRequest("https://github.com/dup/repo", Set.of(), Set.of());
 
         mockMvc.perform(post("/links")
-                .header("Tg-Chat-Id", chatId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(addRequest)))
-            .andExpect(status().isOk());
+                        .header("Tg-Chat-Id", chatId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(addRequest)))
+                .andExpect(status().isOk());
 
         mockMvc.perform(post("/links")
-                .header("Tg-Chat-Id", chatId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(addRequest)))
-            .andExpect(status().isConflict());
+                        .header("Tg-Chat-Id", chatId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(addRequest)))
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -107,8 +104,7 @@ class ScrapperControllerIntegrationTest {
     void test3_4_getLinksForUnregisteredChat_returns404() throws Exception {
         long chatId = 1004L;
 
-        mockMvc.perform(get("/links").header("Tg-Chat-Id", chatId))
-            .andExpect(status().isNotFound());
+        mockMvc.perform(get("/links").header("Tg-Chat-Id", chatId)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -120,21 +116,21 @@ class ScrapperControllerIntegrationTest {
 
         AddLinkRequest addReq = new AddLinkRequest(url, Set.of(), Set.of());
         mockMvc.perform(post("/links")
-                .header("Tg-Chat-Id", chatId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(addReq)))
-            .andExpect(status().isOk());
+                        .header("Tg-Chat-Id", chatId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(addReq)))
+                .andExpect(status().isOk());
 
         RemoveLinkRequest removeReq = new RemoveLinkRequest(url);
         mockMvc.perform(delete("/links")
-                .header("Tg-Chat-Id", chatId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(removeReq)))
-            .andExpect(status().isOk());
+                        .header("Tg-Chat-Id", chatId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(removeReq)))
+                .andExpect(status().isOk());
 
         mockMvc.perform(get("/links").header("Tg-Chat-Id", chatId))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.links", hasSize(0)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links", hasSize(0)));
     }
 
     @Test
@@ -145,9 +141,9 @@ class ScrapperControllerIntegrationTest {
 
         RemoveLinkRequest removeReq = new RemoveLinkRequest("https://github.com/nonexistent/repo");
         mockMvc.perform(delete("/links")
-                .header("Tg-Chat-Id", chatId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(removeReq)))
-            .andExpect(status().isNotFound());
+                        .header("Tg-Chat-Id", chatId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(removeReq)))
+                .andExpect(status().isNotFound());
     }
 }

@@ -11,9 +11,8 @@ public interface StackOverflowApiClient {
 
     @GetExchange("/questions/{ids}")
     StackOverflowApiResponse getQuestion(
-        @PathVariable String ids,
-        @RequestParam String site,
-        @RequestParam String key,
-        @RequestParam("access_token") String accessToken
-    );
+            @PathVariable String ids,
+            @RequestParam String site,
+            @RequestParam(required = false) String key,
+            @RequestParam(name = "access_token", required = false) String accessToken);
 }

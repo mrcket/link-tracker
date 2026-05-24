@@ -19,14 +19,11 @@ public class UpdateNotificationService {
         try {
             restTemplate.postForEntity(botUrl, update, Void.class);
             log.atInfo()
-                .addKeyValue("url", update.getUrl())
-                .addKeyValue("chats", update.getTgChatIds())
-                .log("Update sent to bot");
+                    .addKeyValue("url", update.getUrl())
+                    .addKeyValue("chats", update.getTgChatIds())
+                    .log("Update sent to bot");
         } catch (Exception e) {
-            log.atError()
-                .addKeyValue("url", update.getUrl())
-                .setCause(e)
-                .log("Failed to send update to bot");
+            log.atError().addKeyValue("url", update.getUrl()).setCause(e).log("Failed to send update to bot");
         }
     }
 }

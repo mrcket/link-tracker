@@ -32,21 +32,22 @@ public class HelpCommandHandler extends AbstractCommandHandler {
     @Override
     public String handle(Long chatId, String args) {
         log.atInfo()
-            .setMessage("Handling /help command")
-            .addKeyValue("chatId", chatId)
-            .log();
+                .setMessage("Handling /help command")
+                .addKeyValue("chatId", chatId)
+                .log();
         return buildHelpMessage();
     }
 
     private String buildHelpMessage() {
         int maxLen = allHandlers.stream()
-            .mapToInt(h -> h.getCommand().length())
-            .max()
-            .orElse(0);
+                .filter(h -> !h.getCommand().isBlank())
+                .mapToInt(h -> h.getCommand().length())
+                .max()
+                .orElse(0);
         StringBuilder sb = new StringBuilder("Доступные команды:\n");
-        allHandlers.forEach(h ->
-            sb.append(String.format("%-" + maxLen + "s - %s\n", h.getCommand(), h.getDescription()))
-        );
+        allHandlers.stream()
+                .filter(h -> !h.getCommand().isBlank())
+                .forEach(h -> sb.append(String.format("%-" + maxLen + "s - %s\n", h.getCommand(), h.getDescription())));
         return sb.toString();
     }
 }

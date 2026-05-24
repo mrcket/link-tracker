@@ -8,21 +8,26 @@ import backend.academy.linktracker.bot.state.TrackDialogData;
 import backend.academy.linktracker.bot.state.UserState;
 import backend.academy.linktracker.common.dto.AddLinkRequest;
 import backend.academy.linktracker.common.util.UrlNormalizer;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
-public class TrackCommandHandler implements CommandHandler {
+public class TrackCommandHandler extends AbstractCommandHandler {
     private static final String COMMAND = "/track";
+    private static final String DESCRIPTION = "начать отслеживание новой ссылки";
 
     private final StateManager stateManager;
     private final ScrapperClient scrapperClient;
     private final UrlNormalizer urlNormalizer;
+
+    public TrackCommandHandler(StateManager stateManager, ScrapperClient scrapperClient, UrlNormalizer urlNormalizer) {
+        super(COMMAND, DESCRIPTION);
+        this.stateManager = stateManager;
+        this.scrapperClient = scrapperClient;
+        this.urlNormalizer = urlNormalizer;
+    }
 
     @Override
     public boolean supports(String command) {
@@ -53,23 +58,23 @@ public class TrackCommandHandler implements CommandHandler {
     private String handleUrlInput(Long chatId, String url, TrackDialogData data) {
         if (!urlNormalizer.isValidURL(url)) {
             return "Некорректный URL. Убедитесь, что ссылка начинается с http:// или https://\n"
-                + "Попробуйте снова или /cancel";
+                    + "Попробуйте снова или /cancel";
         }
 
         String normalized = urlNormalizer.normalizedURL(url);
         data.setUrl(normalized);
         stateManager.setState(chatId, UserState.AWAITING_TAGS);
         return "Ссылка принята: " + normalized + "\n"
-            + "Введите теги через запятую (например: работа, бот, java) или напишите /skip чтобы пропустить:";
+                + "Введите теги через запятую (например: работа, бот, java) или напишите /skip чтобы пропустить:";
     }
 
     private String handleTagsInput(Long chatId, String input, TrackDialogData data) {
         Set<String> tags = Set.of();
         if (!"/skip".equalsIgnoreCase(input.trim())) {
             tags = Arrays.stream(input.split(","))
-                .map(String::trim)
-                .filter(tag -> !tag.isEmpty())
-                .collect(Collectors.toSet());
+                    .map(String::trim)
+                    .filter(tag -> !tag.isEmpty())
+                    .collect(Collectors.toSet());
         }
 
         data.addTags(tags);
@@ -78,8 +83,7 @@ public class TrackCommandHandler implements CommandHandler {
             AddLinkRequest request = new AddLinkRequest(data.getUrl(), data.getTags(), data.getFilters());
             scrapperClient.addLink(chatId, request);
 
-            String response = "✅ Ссылка успешно добавлена в отслеживание!\n"
-                + "🔗 " + data.getUrl();
+            String response = "✅ Ссылка успешно добавлена в отслеживание!\n" + "🔗 " + data.getUrl();
             if (!data.getTags().isEmpty()) {
                 response += "\n🏷️ Теги: " + String.join(", ", data.getTags());
             }

@@ -10,12 +10,11 @@ import backend.academy.linktracker.scrapper.repository.ChatRepository;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.entity.LinkInfo;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -43,8 +42,7 @@ public class LinkService {
     }
 
     public LinkResponse removeLink(long chatId, String url) {
-        LinkInfo link = linkRepository.findByUrl(url)
-            .orElseThrow(() -> new LinkNotFoundException(url));
+        LinkInfo link = linkRepository.findByUrl(url).orElseThrow(() -> new LinkNotFoundException(url));
 
         if (!subscriptionRepository.exists(chatId, link.getId())) {
             throw new LinkNotFoundException(url);
@@ -60,15 +58,15 @@ public class LinkService {
         }
 
         List<SubscriptionRepository.SubscriptionRecord> subs = tag != null
-            ? subscriptionRepository.findByChatIdAndTag(chatId, tag)
-            : subscriptionRepository.findByChatId(chatId);
+                ? subscriptionRepository.findByChatIdAndTag(chatId, tag)
+                : subscriptionRepository.findByChatId(chatId);
 
         List<LinkResponse> responses = subs.stream()
-            .map(sub -> {
-                LinkInfo link = linkRepository.findById(sub.linkId()).orElseThrow();
-                return new LinkResponse(link.getId(), link.getUrl(), sub.tags(), sub.filters());
-            })
-            .collect(Collectors.toList());
+                .map(sub -> {
+                    LinkInfo link = linkRepository.findById(sub.linkId()).orElseThrow();
+                    return new LinkResponse(link.getId(), link.getUrl(), sub.tags(), sub.filters());
+                })
+                .collect(Collectors.toList());
 
         return new ListLinksResponse(responses);
     }

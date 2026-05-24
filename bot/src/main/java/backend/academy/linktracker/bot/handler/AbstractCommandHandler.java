@@ -3,7 +3,7 @@ package backend.academy.linktracker.bot.handler;
 import lombok.Getter;
 
 @Getter
-public abstract class AbstractCommandHandler implements CommandHandler{
+public abstract class AbstractCommandHandler implements CommandHandler {
 
     protected final String command;
     protected final String description;
@@ -12,5 +12,4 @@ public abstract class AbstractCommandHandler implements CommandHandler{
         this.command = command;
         this.description = description;
     }
-
 }

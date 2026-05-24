@@ -26,16 +26,16 @@ public class StartCommandHandler extends AbstractCommandHandler {
     @Override
     public String handle(Long chatId, String args) {
         log.atInfo()
-            .setMessage("Handling /start command")
-            .addKeyValue("chatId", chatId)
-            .log();
+                .setMessage("Handling /start command")
+                .addKeyValue("chatId", chatId)
+                .log();
         try {
             scrapperClient.registerChat(chatId);
         } catch (Exception e) {
             log.atDebug()
-                .setMessage("Chat registration skipped")
-                .addKeyValue("chatId", chatId)
-                .log();
+                    .setMessage("Chat registration skipped")
+                    .addKeyValue("chatId", chatId)
+                    .log();
         }
         return "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";
     }

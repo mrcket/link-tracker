@@ -9,8 +9,5 @@ import org.springframework.web.service.annotation.HttpExchange;
 public interface GitHubApiClient {
 
     @GetExchange("/repos/{owner}/{repo}")
-    GitHubRepoResponse getRepository(
-        @PathVariable String owner,
-        @PathVariable String repo
-    );
+    GitHubRepoResponse getRepository(@PathVariable String owner, @PathVariable String repo);
 }

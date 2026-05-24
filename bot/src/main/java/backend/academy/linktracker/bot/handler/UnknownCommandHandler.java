@@ -22,10 +22,10 @@ public class UnknownCommandHandler extends AbstractCommandHandler {
     @Override
     public String handle(Long chatId, String args) {
         log.atWarn()
-            .setMessage("Unknown command received")
-            .addKeyValue("chatId", chatId)
-            .addKeyValue("command", args)
-            .log();
+                .setMessage("Unknown command received")
+                .addKeyValue("chatId", chatId)
+                .addKeyValue("command", args)
+                .log();
         return "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
     }
 }

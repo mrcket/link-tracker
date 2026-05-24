@@ -49,25 +49,19 @@ public class ScrapperController {
 
     @GetMapping("/links")
     public ResponseEntity<ListLinksResponse> getLinks(
-        @RequestHeader(TG_CHAT_ID) Long chatId,
-        @RequestParam(required = false) String tag
-    ) {
+            @RequestHeader(TG_CHAT_ID) Long chatId, @RequestParam(required = false) String tag) {
         return ResponseEntity.ok(linkService.getLinks(chatId, tag));
     }
 
     @PostMapping("/links")
     public ResponseEntity<LinkResponse> addLink(
-        @RequestHeader(TG_CHAT_ID) Long chatId,
-        @RequestBody @Valid AddLinkRequest request
-    ) {
+            @RequestHeader(TG_CHAT_ID) Long chatId, @RequestBody @Valid AddLinkRequest request) {
         return ResponseEntity.ok(linkService.addLink(chatId, request));
     }
 
     @DeleteMapping("/links")
     public ResponseEntity<LinkResponse> removeLink(
-        @RequestHeader(TG_CHAT_ID) Long chatId,
-        @RequestBody @Valid RemoveLinkRequest request
-    ) {
+            @RequestHeader(TG_CHAT_ID) Long chatId, @RequestBody @Valid RemoveLinkRequest request) {
         return ResponseEntity.ok(linkService.removeLink(chatId, request.getLink()));
     }
 }

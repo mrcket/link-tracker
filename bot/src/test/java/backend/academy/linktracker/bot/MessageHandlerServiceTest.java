@@ -1,5 +1,9 @@
 package backend.academy.linktracker.bot;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.handler.HelpCommandHandler;
 import backend.academy.linktracker.bot.handler.StartCommandHandler;
@@ -12,6 +16,7 @@ import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.User;
 import com.pengrad.telegrambot.request.SendMessage;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,12 +24,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MessageHandlerServiceTest {
@@ -48,16 +47,11 @@ class MessageHandlerServiceTest {
         lenient().when(stateManager.getState(any())).thenReturn(UserState.IDLE);
 
         var startHandler = new StartCommandHandler(scrapperClient);
-        var helpHandler = new HelpCommandHandler(
-            List.of(startHandler, new HelpCommandHandler(List.of()))
-        );
+        var helpHandler = new HelpCommandHandler(List.of(startHandler, new HelpCommandHandler(List.of())));
         var unknownHandler = new UnknownCommandHandler();
 
         messageHandlerService = new MessageHandlerService(
-            telegramBot,
-            List.of(startHandler, helpHandler, unknownHandler),
-            stateManager
-        );
+                telegramBot, List.of(startHandler, helpHandler, unknownHandler), stateManager);
     }
 
     private Message createMessage(String text) {
@@ -84,7 +78,7 @@ class MessageHandlerServiceTest {
         SendMessage request = sendMessageCaptor.getValue();
         assertThat(request.getParameters().get("chat_id")).isEqualTo(12345L);
         assertThat(request.getParameters().get("text"))
-            .isEqualTo("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.");
+                .isEqualTo("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.");
     }
 
     @Test
@@ -96,8 +90,7 @@ class MessageHandlerServiceTest {
         verify(telegramBot).execute(sendMessageCaptor.capture());
         SendMessage request = sendMessageCaptor.getValue();
         assertThat(request.getParameters().get("chat_id")).isEqualTo(12345L);
-        assertThat(request.getParameters().get("text"))
-            .isEqualTo("""
+        assertThat(request.getParameters().get("text")).isEqualTo("""
                         Доступные команды:
                         /start - приветствие
                         /help  - список команд
@@ -114,7 +107,7 @@ class MessageHandlerServiceTest {
         SendMessage request = sendMessageCaptor.getValue();
         assertThat(request.getParameters().get("chat_id")).isEqualTo(12345L);
         assertThat(request.getParameters().get("text"))
-            .isEqualTo("Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
+                .isEqualTo("Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
     }
 
     @Test

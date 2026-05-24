@@ -5,17 +5,23 @@ import backend.academy.linktracker.bot.exception.ChatNotFoundException;
 import backend.academy.linktracker.bot.exception.LinkNotFoundException;
 import backend.academy.linktracker.bot.exception.ScrapperUnavailableException;
 import backend.academy.linktracker.common.util.UrlNormalizer;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
-public class UntrackCommandHandler implements CommandHandler {
+public class UntrackCommandHandler extends AbstractCommandHandler {
     private static final String COMMAND = "/untrack";
+    private static final String DESCRIPTION = "остановить отслеживание ссылки";
+
     private final ScrapperClient scrapperClient;
     private final UrlNormalizer urlNormalizer;
+
+    public UntrackCommandHandler(ScrapperClient scrapperClient, UrlNormalizer urlNormalizer) {
+        super(COMMAND, DESCRIPTION);
+        this.scrapperClient = scrapperClient;
+        this.urlNormalizer = urlNormalizer;
+    }
 
     @Override
     public boolean supports(String command) {
@@ -24,13 +30,12 @@ public class UntrackCommandHandler implements CommandHandler {
 
     @Override
     public String handle(Long chatId, String args) {
-        // args – строка после команды, например "https://github.com/user/repo"
         if (args == null || args.isBlank()) {
             return "❌ Укажите ссылку, которую нужно перестать отслеживать.\n"
-                + "Пример: /untrack https://github.com/user/repo";
+                    + "Пример: /untrack https://github.com/user/repo";
         }
 
-        String url = args.trim(); // первое слово считаем URL'ом (можно улучшить, выделяя первый токен)
+        String url = args.trim();
 
         if (!urlNormalizer.isValidURL(url)) {
             return "❌ Некорректный URL. Убедитесь, что ссылка начинается с http:// или https://.";
@@ -41,9 +46,9 @@ public class UntrackCommandHandler implements CommandHandler {
         try {
             scrapperClient.removeLink(chatId, normalizedUrl);
             log.atInfo()
-                .addKeyValue("chatId", chatId)
-                .addKeyValue("url", normalizedUrl)
-                .log("Link removed");
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("url", normalizedUrl)
+                    .log("Link removed");
             return "✅ Ссылка больше не отслеживается: " + normalizedUrl;
         } catch (LinkNotFoundException e) {
             return "⚠️ Ссылка не найдена в списке отслеживаемых: " + normalizedUrl;

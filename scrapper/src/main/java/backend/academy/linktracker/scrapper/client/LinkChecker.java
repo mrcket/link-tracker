@@ -5,5 +5,6 @@ import java.util.Optional;
 
 public interface LinkChecker {
     boolean supports(String url);
+
     Optional<Instant> fetchLastUpdated(String url);
 }

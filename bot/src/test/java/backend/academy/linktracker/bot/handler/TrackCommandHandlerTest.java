@@ -1,5 +1,12 @@
 package backend.academy.linktracker.bot.handler;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.exception.ChatNotFoundException;
 import backend.academy.linktracker.bot.exception.LinkAlreadyTrackedException;
@@ -8,20 +15,12 @@ import backend.academy.linktracker.bot.state.UserState;
 import backend.academy.linktracker.common.dto.AddLinkRequest;
 import backend.academy.linktracker.common.dto.LinkResponse;
 import backend.academy.linktracker.common.util.UrlNormalizer;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TrackCommandHandlerTest {
@@ -74,7 +73,7 @@ class TrackCommandHandlerTest {
         long chatId = 30L;
         String url = "https://github.com/user/repo";
         when(scrapperClient.addLink(eq(chatId), any(AddLinkRequest.class)))
-            .thenReturn(new LinkResponse(1L, url, Set.of("java"), Set.of()));
+                .thenReturn(new LinkResponse(1L, url, Set.of("java"), Set.of()));
 
         stateManager.setState(chatId, UserState.AWAITING_URL);
         stateManager.getData(chatId);
@@ -93,7 +92,7 @@ class TrackCommandHandlerTest {
         long chatId = 40L;
         String url = "https://stackoverflow.com/questions/123456/test";
         when(scrapperClient.addLink(eq(chatId), any(AddLinkRequest.class)))
-            .thenReturn(new LinkResponse(2L, url, Set.of(), Set.of()));
+                .thenReturn(new LinkResponse(2L, url, Set.of(), Set.of()));
 
         stateManager.setState(chatId, UserState.AWAITING_URL);
         stateManager.getData(chatId);
@@ -125,7 +124,9 @@ class TrackCommandHandlerTest {
     void continueDialog_chatNotRegistered_returnsRegistrationErrorAndClearsState() {
         long chatId = 60L;
         String url = "https://github.com/user/repo";
-        doThrow(new ChatNotFoundException("not registered")).when(scrapperClient).addLink(eq(chatId), any());
+        doThrow(new ChatNotFoundException("not registered"))
+                .when(scrapperClient)
+                .addLink(eq(chatId), any());
 
         stateManager.setState(chatId, UserState.AWAITING_URL);
         stateManager.getData(chatId);

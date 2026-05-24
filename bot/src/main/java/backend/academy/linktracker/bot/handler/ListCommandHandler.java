@@ -5,18 +5,21 @@ import backend.academy.linktracker.bot.exception.ChatNotFoundException;
 import backend.academy.linktracker.bot.exception.ScrapperUnavailableException;
 import backend.academy.linktracker.common.dto.LinkResponse;
 import backend.academy.linktracker.common.dto.ListLinksResponse;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-
 @Slf4j
 @Component
-@RequiredArgsConstructor
-public class ListCommandHandler implements CommandHandler {
+public class ListCommandHandler extends AbstractCommandHandler {
     private static final String COMMAND = "/list";
+    private static final String DESCRIPTION = "показать список отслеживаемых ссылок";
     private final ScrapperClient scrapperClient;
+
+    public ListCommandHandler(ScrapperClient scrapperClient) {
+        super(COMMAND, DESCRIPTION);
+        this.scrapperClient = scrapperClient;
+    }
 
     @Override
     public boolean supports(String command) {
@@ -25,10 +28,9 @@ public class ListCommandHandler implements CommandHandler {
 
     @Override
     public String handle(Long chatId, String args) {
-        // Извлекаем опциональный тег (первое слово после команды, если есть)
         String tag = null;
         if (args != null && !args.isBlank()) {
-            tag = args.trim().split("\\s+")[0]; // берём только первый токен
+            tag = args.trim().split("\\s+")[0];
         }
 
         try {
@@ -66,13 +68,7 @@ public class ListCommandHandler implements CommandHandler {
         }
     }
 
-    /**
-     * Экранирование специальных символов Markdown, чтобы Telegram правильно отображал URL.
-     */
     private String escapeMarkdown(String text) {
-        return text.replace("_", "\\_")
-            .replace("*", "\\*")
-            .replace("[", "\\[")
-            .replace("`", "\\`");
+        return text.replace("_", "\\_").replace("*", "\\*").replace("[", "\\[").replace("`", "\\`");
     }
 }

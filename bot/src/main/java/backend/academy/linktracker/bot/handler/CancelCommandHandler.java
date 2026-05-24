@@ -12,8 +12,6 @@ public class CancelCommandHandler extends AbstractCommandHandler {
 
     private final StateManager stateManager;
 
-    // Используем конструктор с внедрением StateManager.
-    // Предполагается, что AbstractCommandHandler имеет конструктор с (String command, String description).
     protected CancelCommandHandler(StateManager stateManager) {
         super(COMMAND, DESCRIPTION);
         this.stateManager = stateManager;
@@ -21,17 +19,13 @@ public class CancelCommandHandler extends AbstractCommandHandler {
 
     @Override
     public boolean supports(String command) {
-        // Поддерживаем команду /cancel (регистронезависимо)
         return COMMAND.equalsIgnoreCase(command);
     }
 
     @Override
     public String handle(Long chatId, String args) {
-        // Очищаем состояние диалога, если оно есть
         stateManager.clear(chatId);
-        log.atInfo()
-            .addKeyValue("chatId", chatId)
-            .log("Dialog cancelled");
+        log.atInfo().addKeyValue("chatId", chatId).log("Dialog cancelled");
 
         return "❌ Действие отменено. Можете начать новую команду.";
     }
