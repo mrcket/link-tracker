@@ -7,11 +7,7 @@ import org.springframework.context.annotation.ComponentScan;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
-@ComponentScan(
-        basePackages = {
-            "backend.academy.linktracker.scrapper",
-            "backend.academy.linktracker.common"
-        })
+@ComponentScan(basePackages = {"backend.academy.linktracker.scrapper", "backend.academy.linktracker.common"})
 public class ScrapperApplication {
     public static void main(String[] args) {
         SpringApplication.run(ScrapperApplication.class, args);

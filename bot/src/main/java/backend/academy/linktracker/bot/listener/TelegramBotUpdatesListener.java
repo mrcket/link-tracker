@@ -51,6 +51,6 @@ public class TelegramBotUpdatesListener implements UpdatesListener {
                         .log();
             }
         }
-        return UpdatesListener.CONFIRMED_UPDATES_ALL;
+        return CONFIRMED_UPDATES_ALL;
     }
 }
