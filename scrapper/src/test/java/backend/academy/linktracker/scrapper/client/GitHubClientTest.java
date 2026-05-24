@@ -44,81 +44,118 @@ class GitHubClientTest {
     }
 
     @Test
-    void fetchLastUpdated_validResponse_returnsMaxOfPushedAndUpdated() {
-        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo"))
+    void fetchUpdate_newIssue_returnsUpdateDetails() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
-                    {
-                        "pushed_at": "2024-01-15T10:00:00Z",
-                        "updated_at": "2024-01-14T10:00:00Z"
-                    }
+                    [
+                      {
+                        "id": 1,
+                        "title": "Found a bug",
+                        "user": {"login": "octocat"},
+                        "created_at": "2024-01-15T10:00:00Z",
+                        "body": "I am having a problem with this.",
+                        "pull_request": null
+                      }
+                    ]
                     """)));
 
-        Optional<Instant> result = client.fetchLastUpdated("https://github.com/user/repo");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
 
         assertThat(result).isPresent();
-        assertThat(result.orElseThrow()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
+        assertThat(result.get().updatedAt()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
+        assertThat(result.get().description()).contains("[Новый Issue]");
+        assertThat(result.get().description()).contains("Found a bug");
+        assertThat(result.get().description()).contains("octocat");
     }
 
     @Test
-    void fetchLastUpdated_updatedAtIsNewer_returnsUpdatedAt() {
-        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo"))
+    void fetchUpdate_newPullRequest_returnsUpdateDetailsWithPRType() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
-                    {
-                        "pushed_at": "2024-01-14T10:00:00Z",
-                        "updated_at": "2024-01-15T10:00:00Z"
-                    }
+                    [
+                      {
+                        "id": 2,
+                        "title": "Add new feature",
+                        "user": {"login": "devuser"},
+                        "created_at": "2024-02-10T08:00:00Z",
+                        "body": "This PR adds new functionality.",
+                        "pull_request": {"url": "https://api.github.com/repos/user/repo/pulls/2"}
+                      }
+                    ]
                     """)));
 
-        Optional<Instant> result = client.fetchLastUpdated("https://github.com/user/repo");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
 
         assertThat(result).isPresent();
-        assertThat(result.orElseThrow()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
+        assertThat(result.get().description()).contains("[Новый PR]");
+        assertThat(result.get().description()).contains("Add new feature");
+        assertThat(result.get().description()).contains("devuser");
     }
 
     @Test
-    void fetchLastUpdated_notFoundResponse_returnsEmpty() {
-        wireMock.stubFor(get(urlPathEqualTo("/repos/user/nonexistent"))
+    void fetchUpdate_emptyIssuesList_returnsEmpty() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("[]")));
+
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void fetchUpdate_notFoundResponse_returnsEmpty() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/nonexistent/issues"))
                 .willReturn(aResponse().withStatus(404)));
 
-        Optional<Instant> result = client.fetchLastUpdated("https://github.com/user/nonexistent");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/nonexistent");
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void fetchLastUpdated_serverError_returnsEmpty() {
-        wireMock.stubFor(
-                get(urlPathEqualTo("/repos/user/repo")).willReturn(aResponse().withStatus(500)));
+    void fetchUpdate_serverError_returnsEmpty() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .willReturn(aResponse().withStatus(500)));
 
-        Optional<Instant> result = client.fetchLastUpdated("https://github.com/user/repo");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void fetchLastUpdated_malformedJsonBody_returnsEmpty() {
-        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo"))
+    void fetchUpdate_urlWithoutOwnerRepo_returnsEmpty() {
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/only-owner");
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void fetchUpdate_bodyLongerThan200Chars_previewTruncatedTo200() {
+        String longBody = "A".repeat(500);
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("not json at all")));
+                        .withBody(String.format("""
+                    [{"id":1,"title":"Bug","user":{"login":"u"},"created_at":"2024-01-01T00:00:00Z",
+                      "body":"%s","pull_request":null}]
+                    """, longBody))));
 
-        Optional<Instant> result = client.fetchLastUpdated("https://github.com/user/repo");
+        Optional<LinkUpdateDetails> result = client.fetchUpdate("https://github.com/user/repo");
 
-        assertThat(result).isEmpty();
-    }
-
-    @Test
-    void fetchLastUpdated_urlWithoutOwnerRepo_returnsEmpty() {
-        Optional<Instant> result = client.fetchLastUpdated("https://github.com/only-owner");
-
-        assertThat(result).isEmpty();
+        assertThat(result).isPresent();
+        String preview = result.get().description();
+        assertThat(preview).contains("A".repeat(200));
+        assertThat(preview).doesNotContain("A".repeat(201));
     }
 
     @Test

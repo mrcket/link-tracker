@@ -10,7 +10,7 @@ import org.springframework.web.client.RestTemplate;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class UpdateNotificationService {
+public class UpdateNotificationService implements NotificationSender {
     private final RestTemplate restTemplate;
     private final ScrapperProperties scrapperProperties;
 

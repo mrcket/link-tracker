@@ -7,9 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
-import org.springframework.stereotype.Repository;
 
-@Repository
 public class InMemorySubscriptionRepository implements SubscriptionRepository {
 
     private record SubData(Set<String> tags, Set<String> filters) {}
@@ -43,5 +41,13 @@ public class InMemorySubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<SubscriptionRecord> findByChatIdAndTag(long chatId, String tag) {
         return findByChatId(chatId).stream().filter(s -> s.tags().contains(tag)).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Long> findChatIdsByLinkId(long linkId) {
+        return storage.keySet().stream()
+                .filter(k -> k.linkId() == linkId)
+                .map(SubscriptionKey::chatId)
+                .collect(Collectors.toList());
     }
 }

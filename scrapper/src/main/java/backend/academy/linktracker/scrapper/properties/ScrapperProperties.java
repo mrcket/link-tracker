@@ -10,4 +10,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ScrapperProperties {
     private long checkIntervalMs = 60000;
     private String botBaseUrl;
+    private int batchSize = 100;
+    private int threads = 1;
 }

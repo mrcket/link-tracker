@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.client;
 
+import backend.academy.linktracker.scrapper.client.response.StackOverflowAnswersResponse;
 import backend.academy.linktracker.scrapper.client.response.StackOverflowApiResponse;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -13,6 +14,16 @@ public interface StackOverflowApiClient {
     StackOverflowApiResponse getQuestion(
             @PathVariable String ids,
             @RequestParam String site,
+            @RequestParam(required = false) String key,
+            @RequestParam(name = "access_token", required = false) String accessToken);
+
+    @GetExchange("/questions/{ids}/answers")
+    StackOverflowAnswersResponse getAnswers(
+            @PathVariable String ids,
+            @RequestParam String site,
+            @RequestParam String order,
+            @RequestParam String sort,
+            @RequestParam("per_page") int perPage,
             @RequestParam(required = false) String key,
             @RequestParam(name = "access_token", required = false) String accessToken);
 }

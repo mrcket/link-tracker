@@ -14,5 +14,7 @@ public interface SubscriptionRepository {
 
     List<SubscriptionRecord> findByChatIdAndTag(long chatId, String tag);
 
+    List<Long> findChatIdsByLinkId(long linkId);
+
     record SubscriptionRecord(long linkId, Set<String> tags, Set<String> filters) {}
 }

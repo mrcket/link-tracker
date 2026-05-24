@@ -1,4 +1,5 @@
 app:
+  access-type: SQL
   github:
     token: test-github-token
   stackoverflow:
@@ -7,3 +8,10 @@ app:
   scrapper:
     bot-base-url: http://localhost:9999
     check-interval-ms: 3600000
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: none
+  liquibase:
+    enabled: true
+    change-log: classpath:migrations/master.xml

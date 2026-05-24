@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +24,7 @@ public class LinkService {
     private final LinkRepository linkRepository;
     private final SubscriptionRepository subscriptionRepository;
 
+    @Transactional
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
         if (!chatRepository.isRegistered(chatId)) {
             throw new ChatNotFoundException(chatId);
@@ -41,6 +43,7 @@ public class LinkService {
         return new LinkResponse(link.getId(), link.getUrl(), tags, filters);
     }
 
+    @Transactional
     public LinkResponse removeLink(long chatId, String url) {
         LinkInfo link = linkRepository.findByUrl(url).orElseThrow(() -> new LinkNotFoundException(url));
 

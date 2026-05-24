@@ -4,8 +4,20 @@ server:
 spring:
   application:
     name: scrapper
+  datasource:
+    url: jdbc:postgresql://localhost:5432/link_tracker
+    username: link_tracker
+    password: link_tracker
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  liquibase:
+    change-log: classpath:migrations/master.xml
 
 app:
+  access-type: SQL
   stackoverflow:
     key: ${STACKOVERFLOW_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
     access-token: ${STACKOVERFLOW_ACCESS_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
@@ -14,3 +26,5 @@ app:
   scrapper:
     bot-base-url: http://localhost:8080
     check-interval-ms: 60000
+    batch-size: 100
+    threads: 4

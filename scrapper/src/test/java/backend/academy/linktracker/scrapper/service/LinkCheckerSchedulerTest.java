@@ -8,15 +8,14 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.common.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.client.LinkChecker;
-import backend.academy.linktracker.scrapper.repository.ChatRepository;
+import backend.academy.linktracker.scrapper.client.LinkUpdateDetails;
+import backend.academy.linktracker.scrapper.properties.ScrapperProperties;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
-import backend.academy.linktracker.scrapper.repository.SubscriptionRepository.SubscriptionRecord;
 import backend.academy.linktracker.scrapper.repository.entity.LinkInfo;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,16 +27,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class LinkCheckerSchedulerTest {
 
     @Mock
-    private ChatRepository chatRepository;
-
-    @Mock
     private SubscriptionRepository subscriptionRepository;
 
     @Mock
     private LinkRepository linkRepository;
 
     @Mock
-    private UpdateNotificationService updateNotificationService;
+    private NotificationSender notificationSender;
 
     @Mock
     private LinkChecker linkChecker;
@@ -46,12 +42,12 @@ class LinkCheckerSchedulerTest {
 
     @BeforeEach
     void setUp() {
+        ScrapperProperties props = new ScrapperProperties();
+        props.setBatchSize(100);
+        props.setThreads(1);
+        props.setCheckIntervalMs(60000);
         scheduler = new LinkCheckerScheduler(
-                chatRepository,
-                subscriptionRepository,
-                linkRepository,
-                updateNotificationService,
-                List.of(linkChecker));
+                linkRepository, subscriptionRepository, notificationSender, List.of(linkChecker), props);
     }
 
     @Test
@@ -62,97 +58,107 @@ class LinkCheckerSchedulerTest {
         Instant baseline = Instant.parse("2024-01-01T00:00:00Z");
         Instant newer = Instant.parse("2024-01-02T00:00:00Z");
 
-        when(chatRepository.findAll()).thenReturn(Set.of(chatId));
-        when(subscriptionRepository.findByChatId(chatId))
-                .thenReturn(List.of(new SubscriptionRecord(linkId, Set.of(), Set.of())));
-        when(linkRepository.findById(linkId)).thenReturn(Optional.of(new LinkInfo(linkId, url)));
+        when(linkRepository.findPage(0, 100)).thenReturn(List.of(new LinkInfo(linkId, url)));
         when(linkChecker.supports(url)).thenReturn(true);
-        when(linkChecker.fetchLastUpdated(url)).thenReturn(Optional.of(newer));
+        when(linkChecker.fetchUpdate(url)).thenReturn(Optional.of(new LinkUpdateDetails(newer, "Update message")));
         when(linkRepository.getLastUpdatedAt(linkId)).thenReturn(Optional.of(baseline));
+        when(subscriptionRepository.findChatIdsByLinkId(linkId)).thenReturn(List.of(chatId));
 
         scheduler.checkLinks();
 
         verify(linkRepository).setLastUpdatedAt(linkId, newer);
         ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
-        verify(updateNotificationService).sendUpdate(captor.capture());
+        verify(notificationSender).sendUpdate(captor.capture());
         assertThat(captor.getValue().getUrl()).isEqualTo(url);
         assertThat(captor.getValue().getTgChatIds()).containsExactly(chatId);
+        assertThat(captor.getValue().getDescription()).isEqualTo("Update message");
     }
 
     @Test
     void checkLinks_firstCheck_recordsBaselineWithoutNotification() {
-        long chatId = 2L;
         long linkId = 20L;
         String url = "https://github.com/user/repo2";
         Instant fetched = Instant.parse("2024-03-01T00:00:00Z");
 
-        when(chatRepository.findAll()).thenReturn(Set.of(chatId));
-        when(subscriptionRepository.findByChatId(chatId))
-                .thenReturn(List.of(new SubscriptionRecord(linkId, Set.of(), Set.of())));
-        when(linkRepository.findById(linkId)).thenReturn(Optional.of(new LinkInfo(linkId, url)));
+        when(linkRepository.findPage(0, 100)).thenReturn(List.of(new LinkInfo(linkId, url)));
+
         when(linkChecker.supports(url)).thenReturn(true);
-        when(linkChecker.fetchLastUpdated(url)).thenReturn(Optional.of(fetched));
+        when(linkChecker.fetchUpdate(url)).thenReturn(Optional.of(new LinkUpdateDetails(fetched, "First")));
         when(linkRepository.getLastUpdatedAt(linkId)).thenReturn(Optional.empty());
 
         scheduler.checkLinks();
 
         verify(linkRepository).setLastUpdatedAt(linkId, fetched);
-        verify(updateNotificationService, never()).sendUpdate(any());
+        verify(notificationSender, never()).sendUpdate(any());
     }
 
     @Test
     void checkLinks_noUpdateDetected_noNotification() {
-        long chatId = 3L;
         long linkId = 30L;
         String url = "https://github.com/user/repo3";
         Instant same = Instant.parse("2024-05-01T00:00:00Z");
 
-        when(chatRepository.findAll()).thenReturn(Set.of(chatId));
-        when(subscriptionRepository.findByChatId(chatId))
-                .thenReturn(List.of(new SubscriptionRecord(linkId, Set.of(), Set.of())));
-        when(linkRepository.findById(linkId)).thenReturn(Optional.of(new LinkInfo(linkId, url)));
+        when(linkRepository.findPage(0, 100)).thenReturn(List.of(new LinkInfo(linkId, url)));
+
         when(linkChecker.supports(url)).thenReturn(true);
-        when(linkChecker.fetchLastUpdated(url)).thenReturn(Optional.of(same));
+        when(linkChecker.fetchUpdate(url)).thenReturn(Optional.of(new LinkUpdateDetails(same, "msg")));
         when(linkRepository.getLastUpdatedAt(linkId)).thenReturn(Optional.of(same));
 
         scheduler.checkLinks();
 
-        verify(updateNotificationService, never()).sendUpdate(any());
+        verify(notificationSender, never()).sendUpdate(any());
     }
 
     @Test
-    void checkLinks_noCheckerForUrl_skipsLinkCompletely() {
-        long chatId = 4L;
+    void checkLinks_noCheckerForUrl_skipsLink() {
         long linkId = 40L;
         String url = "https://unknown-site.com/page";
 
-        when(chatRepository.findAll()).thenReturn(Set.of(chatId));
-        when(subscriptionRepository.findByChatId(chatId))
-                .thenReturn(List.of(new SubscriptionRecord(linkId, Set.of(), Set.of())));
-        when(linkRepository.findById(linkId)).thenReturn(Optional.of(new LinkInfo(linkId, url)));
+        when(linkRepository.findPage(0, 100)).thenReturn(List.of(new LinkInfo(linkId, url)));
+
         when(linkChecker.supports(url)).thenReturn(false);
 
         scheduler.checkLinks();
 
         verify(linkRepository, never()).getLastUpdatedAt(any());
-        verify(updateNotificationService, never()).sendUpdate(any());
+        verify(notificationSender, never()).sendUpdate(any());
     }
 
     @Test
     void checkLinks_checkerReturnsEmpty_noNotification() {
-        long chatId = 5L;
         long linkId = 50L;
         String url = "https://github.com/user/repo5";
 
-        when(chatRepository.findAll()).thenReturn(Set.of(chatId));
-        when(subscriptionRepository.findByChatId(chatId))
-                .thenReturn(List.of(new SubscriptionRecord(linkId, Set.of(), Set.of())));
-        when(linkRepository.findById(linkId)).thenReturn(Optional.of(new LinkInfo(linkId, url)));
+        when(linkRepository.findPage(0, 100)).thenReturn(List.of(new LinkInfo(linkId, url)));
+
         when(linkChecker.supports(url)).thenReturn(true);
-        when(linkChecker.fetchLastUpdated(url)).thenReturn(Optional.empty());
+        when(linkChecker.fetchUpdate(url)).thenReturn(Optional.empty());
 
         scheduler.checkLinks();
 
-        verify(updateNotificationService, never()).sendUpdate(any());
+        verify(notificationSender, never()).sendUpdate(any());
+    }
+
+    @Test
+    void checkLinks_linkThrowsException_otherLinksStillProcessed() {
+        long linkId1 = 60L;
+        long linkId2 = 61L;
+        String url1 = "https://github.com/user/repo6";
+        String url2 = "https://github.com/user/repo7";
+        Instant t = Instant.parse("2024-06-01T00:00:00Z");
+
+        when(linkRepository.findPage(0, 100))
+                .thenReturn(List.of(new LinkInfo(linkId1, url1), new LinkInfo(linkId2, url2)));
+
+        when(linkChecker.supports(url1)).thenReturn(true);
+        when(linkChecker.supports(url2)).thenReturn(true);
+        when(linkChecker.fetchUpdate(url1)).thenThrow(new RuntimeException("API error"));
+        when(linkChecker.fetchUpdate(url2)).thenReturn(Optional.of(new LinkUpdateDetails(t, "ok")));
+        when(linkRepository.getLastUpdatedAt(linkId2)).thenReturn(Optional.empty());
+
+        scheduler.checkLinks();
+
+        verify(linkRepository).setLastUpdatedAt(linkId2, t);
+        verify(notificationSender, never()).sendUpdate(any());
     }
 }
