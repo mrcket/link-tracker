@@ -48,7 +48,7 @@ public class LinkCheckerScheduler {
             return;
         }
 
-        Instant fetched = currentTime.get();
+        Instant fetched = currentTime.orElseThrow();
         Optional<Instant> stored = linkRepository.getLastUpdatedAt(linkId);
 
         if (stored.isEmpty()) {
@@ -60,7 +60,7 @@ public class LinkCheckerScheduler {
             return;
         }
 
-        if (fetched.isAfter(stored.get())) {
+        if (fetched.isAfter(stored.orElseThrow())) {
             linkRepository.setLastUpdatedAt(linkId, fetched);
             log.atInfo().addKeyValue("url", url).addKeyValue("chatId", chatId).log("Update detected");
             updateNotificationService.sendUpdate(new LinkUpdate(linkId, url, "Обнаружено обновление", List.of(chatId)));

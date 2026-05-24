@@ -59,7 +59,7 @@ class GitHubClientTest {
         Optional<Instant> result = client.fetchLastUpdated("https://github.com/user/repo");
 
         assertThat(result).isPresent();
-        assertThat(result.get()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
+        assertThat(result.orElseThrow()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
     }
 
     @Test
@@ -78,7 +78,7 @@ class GitHubClientTest {
         Optional<Instant> result = client.fetchLastUpdated("https://github.com/user/repo");
 
         assertThat(result).isPresent();
-        assertThat(result.get()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
+        assertThat(result.orElseThrow()).isEqualTo(Instant.parse("2024-01-15T10:00:00Z"));
     }
 
     @Test

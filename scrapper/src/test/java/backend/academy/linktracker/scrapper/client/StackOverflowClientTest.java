@@ -72,7 +72,7 @@ class StackOverflowClientTest {
         Optional<Instant> result = client.fetchLastUpdated("https://stackoverflow.com/questions/123456/test-question");
 
         assertThat(result).isPresent();
-        assertThat(result.get()).isEqualTo(Instant.ofEpochSecond(1705312800L));
+        assertThat(result.orElseThrow()).isEqualTo(Instant.ofEpochSecond(1705312800L));
     }
 
     @Test
