@@ -4,8 +4,25 @@ server:
 spring:
   application:
     name: bot
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:29093,localhost:29094
+    consumer:
+      group-id: bot-link-updates
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    admin:
+      fail-fast: false
 
 app:
+  kafka:
+    consumer:
+      topic: link-updates
+      max-retries: 3
+      retry-backoff-ms: 1000
   telegram:
     url: https://api.telegram.org/bot
     token: ${TELEGRAM_TOKEN}

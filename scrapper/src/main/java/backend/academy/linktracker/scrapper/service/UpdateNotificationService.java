@@ -4,12 +4,14 @@ import backend.academy.linktracker.common.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.properties.ScrapperProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.notification.transport", havingValue = "http")
 public class UpdateNotificationService implements NotificationSender {
     private final RestTemplate restTemplate;
     private final ScrapperProperties scrapperProperties;

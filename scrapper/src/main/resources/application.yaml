@@ -4,6 +4,18 @@ server:
 spring:
   application:
     name: scrapper
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:29093,localhost:29094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        "[delivery.timeout.ms]": 30000
+        "[request.timeout.ms]": 15000
+        "[linger.ms]": 5
+    admin:
+      fail-fast: false
   datasource:
     url: jdbc:postgresql://localhost:5432/link_tracker
     username: link_tracker
@@ -18,6 +30,15 @@ spring:
 
 app:
   access-type: SQL
+  notification:
+    transport: kafka
+  kafka:
+    topic:
+      name: link-updates
+      partitions: 3
+      replication-factor: 3
+      min-in-sync-replicas: 2
+      retention-ms: 604800000
   stackoverflow:
     key: ${STACKOVERFLOW_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
     access-token: ${STACKOVERFLOW_ACCESS_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE

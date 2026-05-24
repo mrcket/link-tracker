@@ -1,5 +1,7 @@
 app:
   access-type: SQL
+  notification:
+    transport: http
   github:
     token: test-github-token
   stackoverflow:
@@ -8,6 +10,11 @@ app:
   scrapper:
     bot-base-url: http://localhost:9999
     check-interval-ms: 3600000
+  kafka:
+    topic:
+      partitions: 1
+      replication-factor: 1
+      min-in-sync-replicas: 1
 spring:
   jpa:
     hibernate:
@@ -15,3 +22,6 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:migrations/master.xml
+  kafka:
+    admin:
+      fail-fast: false

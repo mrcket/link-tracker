@@ -4,3 +4,16 @@ app:
     token: test-token
     update-listener-sleep: 1s
     debug: true
+  kafka:
+    consumer:
+      topic: link-updates
+      max-retries: 3
+      retry-backoff-ms: 100
+spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+    listener:
+      auto-startup: false
+    admin:
+      fail-fast: false
