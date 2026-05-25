@@ -1,17 +1,26 @@
 # LinkTracker
 
-Telegram-бот, который отслеживает изменения на GitHub (новые PR/Issues) и StackOverflow (новые ответы) и оперативно уведомляет пользователя.
+Telegram-бот, который отслеживает изменения на GitHub (новые PR/Issues) и StackOverflow (новые ответы) и оперативно уведомляет пользователя через Kafka-пайплайн.
 
 ## Требования
 
 - Java 25
 - Maven 3.9+
-- Docker (для PostgreSQL)
+- Docker и Docker Compose
 - Telegram-бот токен ([@BotFather](https://t.me/BotFather))
 - GitHub personal access token
 - (Опционально) StackOverflow API key и access token
 
 ## Переменные окружения
+
+Создайте файл `.env` в корне проекта (`.gitignore` уже исключает его):
+
+```env
+TELEGRAM_TOKEN=<токен от @BotFather>
+GITHUB_TOKEN=<github personal access token>
+STACKOVERFLOW_KEY=<stackoverflow api key>       # опционально
+STACKOVERFLOW_ACCESS_KEY=<stackoverflow token>  # опционально
+```
 
 |         Переменная         |             Описание              | Обязательная |
 |----------------------------|-----------------------------------|--------------|
@@ -22,29 +31,36 @@ Telegram-бот, который отслеживает изменения на G
 
 ## Запуск
 
-### 1. Запустить базу данных
+### 1. Поднять инфраструктуру
 
 ```bash
 docker-compose up -d
 ```
 
-Поднимает PostgreSQL 16 на порту `5432`. База данных `link_tracker`, пользователь `link_tracker`, пароль `link_tracker`.
+Запускает:
+
+- **PostgreSQL 16** на порту `5432` (база `link_tracker`, пользователь `link_tracker`, пароль `link_tracker`)
+- **Kafka KRaft-кластер** из 3 брокеров на портах `29092`, `29093`, `29094`
+- **Kafka UI** на `http://localhost:8090` — веб-интерфейс для просмотра топиков и сообщений
+
+Дождитесь, пока все брокеры пройдут healthcheck (обычно ~30 секунд):
+
+```bash
+docker-compose ps
+```
 
 ### 2. Установить переменные окружения
 
+Linux / macOS:
+
 ```bash
-export TELEGRAM_TOKEN=<токен>
-export GITHUB_TOKEN=<токен>
-# Опционально:
-export STACKOVERFLOW_KEY=<ключ>
-export STACKOVERFLOW_ACCESS_KEY=<токен>
+export $(cat .env | xargs)
 ```
 
-На Windows (PowerShell):
+Windows (PowerShell):
 
 ```powershell
-$env:TELEGRAM_TOKEN = "<токен>"
-$env:GITHUB_TOKEN = "<токен>"
+Get-Content .env | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "Env:$k" $v }
 ```
 
 ### 3. Собрать проект
@@ -59,7 +75,7 @@ mvn package -DskipTests
 java -jar scrapper/target/scrapper-0.0.1.jar
 ```
 
-Scrapper применяет Liquibase-миграции при старте автоматически.
+Scrapper при старте автоматически применяет Liquibase-миграции и создаёт Kafka-топик `link-updates` (3 партиции, RF=3, min.isr=2).
 
 ### 5. Запустить bot (порт 8080)
 
@@ -67,19 +83,66 @@ Scrapper применяет Liquibase-миграции при старте ав�
 java -jar bot/target/bot-0.0.1.jar
 ```
 
-## Конфигурация scrapper
+Bot подписывается на топик `link-updates` и пересылает уведомления в Telegram.
 
-В [scrapper/src/main/resources/application.yaml](scrapper/src/main/resources/application.yaml):
+## Архитектура уведомлений
 
-- `app.access-type` — реализация репозитория: `SQL`, `ORM` или `IN_MEMORY`
-- `app.scrapper.check-interval-ms` — интервал проверки ссылок в мс (по умолчанию 60000)
-- `app.scrapper.batch-size` — размер батча для обработки ссылок (50–500, по умолчанию 100)
-- `app.scrapper.threads` — количество потоков для параллельной обработки (по умолчанию 4)
+```text
+Scrapper  →  Kafka topic "link-updates"  →  Bot  →  Telegram
+```
+
+- `app.notification.transport: kafka` (по умолчанию) — scrapper публикует `LinkUpdate` в Kafka
+- `app.notification.transport: http` — scrapper отправляет напрямую по HTTP (устаревший режим)
+
+Топик `link-updates`: 3 партиции, replication-factor=3, min.insync.replicas=2, retention=7 дней.
+
+При ошибке обработки bot повторяет попытку до 3 раз (backoff 1 с), затем отправляет сообщение в DLQ-топик `link-updates.DLT`.
+
+## Конфигурация
+
+### scrapper (`scrapper/src/main/resources/application.yaml`)
+
+| Параметр | По умолчанию | Описание |
+| -------- | ------------ | -------- |
+| `app.access-type` | `SQL` | Реализация репозитория: `SQL`, `ORM`, `IN_MEMORY` |
+| `app.notification.transport` | `kafka` | Транспорт уведомлений: `kafka` или `http` |
+| `app.scrapper.check-interval-ms` | `60000` | Интервал проверки ссылок (мс) |
+| `app.scrapper.batch-size` | `100` | Размер батча (50–500) |
+| `app.scrapper.threads` | `4` | Потоков для параллельной обработки |
+| `app.kafka.topic.name` | `link-updates` | Имя Kafka-топика |
+
+### bot (`bot/src/main/resources/application.yaml`)
+
+| Параметр | По умолчанию | Описание |
+| -------- | ------------ | -------- |
+| `app.kafka.consumer.topic` | `link-updates` | Топик для подписки |
+| `app.kafka.consumer.max-retries` | `3` | Попыток перед DLQ |
+| `app.kafka.consumer.retry-backoff-ms` | `1000` | Задержка между попытками (мс) |
 
 ## Запуск тестов
+
+Требуется запущенный Docker (Testcontainers поднимает PostgreSQL и Kafka автоматически).
 
 ```bash
 mvn test
 ```
 
-Интеграционные тесты используют Testcontainers (требуется запущенный Docker).
+### Проверка интеграции Scraper → Kafka → Bot
+
+**Тест 1 — Scraper публикует в Kafka** (`KafkaNotificationSenderTest`):
+
+```bash
+mvn test -pl scrapper -Dtest=KafkaNotificationSenderTest
+```
+
+Поднимает Testcontainers Kafka, вызывает `KafkaNotificationSender.sendUpdate()` и проверяет, что сообщение появляется в топике с корректными ключом и телом.
+
+**Тест 2 — Bot потребляет из Kafka** (`LinkUpdateConsumerIntegrationTest`):
+
+```bash
+mvn test -pl bot -Dtest=LinkUpdateConsumerIntegrationTest
+```
+
+Поднимает Testcontainers Kafka, публикует `LinkUpdate` через `KafkaTemplate`, проверяет, что бот вызывает `TelegramBot.execute(SendMessage)` для каждого chatId из сообщения.
+
+Оба теста вместе покрывают полный путь Scraper → Kafka → Bot.
