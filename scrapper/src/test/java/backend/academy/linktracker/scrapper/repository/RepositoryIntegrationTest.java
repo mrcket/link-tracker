@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import backend.academy.linktracker.scrapper.TestcontainersConfiguration;
+import backend.academy.linktracker.scrapper.client.GitHubApiClient;
+import backend.academy.linktracker.scrapper.client.StackOverflowApiClient;
 import backend.academy.linktracker.scrapper.repository.entity.LinkInfo;
+import backend.academy.linktracker.scrapper.service.LinkCheckerScheduler;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -21,6 +25,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @Rollback
 class RepositoryIntegrationTest {
+
+    @MockitoBean
+    private LinkCheckerScheduler linkCheckerScheduler;
+
+    @MockitoBean
+    private GitHubApiClient gitHubApiClient;
+
+    @MockitoBean
+    private StackOverflowApiClient stackOverflowApiClient;
 
     @Autowired
     private ChatRepository chatRepository;
