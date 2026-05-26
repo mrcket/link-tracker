@@ -102,22 +102,22 @@ Scrapper  →  Kafka topic "link-updates"  →  Bot  →  Telegram
 
 ### scrapper (`scrapper/src/main/resources/application.yaml`)
 
-| Параметр | По умолчанию | Описание |
-| -------- | ------------ | -------- |
-| `app.access-type` | `SQL` | Реализация репозитория: `SQL`, `ORM`, `IN_MEMORY` |
-| `app.notification.transport` | `kafka` | Транспорт уведомлений: `kafka` или `http` |
-| `app.scrapper.check-interval-ms` | `60000` | Интервал проверки ссылок (мс) |
-| `app.scrapper.batch-size` | `100` | Размер батча (50–500) |
-| `app.scrapper.threads` | `4` | Потоков для параллельной обработки |
-| `app.kafka.topic.name` | `link-updates` | Имя Kafka-топика |
+|             Параметр             |  По умолчанию  |                     Описание                      |
+|----------------------------------|----------------|---------------------------------------------------|
+| `app.access-type`                | `SQL`          | Реализация репозитория: `SQL`, `ORM`, `IN_MEMORY` |
+| `app.notification.transport`     | `kafka`        | Транспорт уведомлений: `kafka` или `http`         |
+| `app.scrapper.check-interval-ms` | `60000`        | Интервал проверки ссылок (мс)                     |
+| `app.scrapper.batch-size`        | `100`          | Размер батча (50–500)                             |
+| `app.scrapper.threads`           | `4`            | Потоков для параллельной обработки                |
+| `app.kafka.topic.name`           | `link-updates` | Имя Kafka-топика                                  |
 
 ### bot (`bot/src/main/resources/application.yaml`)
 
-| Параметр | По умолчанию | Описание |
-| -------- | ------------ | -------- |
-| `app.kafka.consumer.topic` | `link-updates` | Топик для подписки |
-| `app.kafka.consumer.max-retries` | `3` | Попыток перед DLQ |
-| `app.kafka.consumer.retry-backoff-ms` | `1000` | Задержка между попытками (мс) |
+|               Параметр                |  По умолчанию  |           Описание            |
+|---------------------------------------|----------------|-------------------------------|
+| `app.kafka.consumer.topic`            | `link-updates` | Топик для подписки            |
+| `app.kafka.consumer.max-retries`      | `3`            | Попыток перед DLQ             |
+| `app.kafka.consumer.retry-backoff-ms` | `1000`         | Задержка между попытками (мс) |
 
 ## Запуск тестов
 
